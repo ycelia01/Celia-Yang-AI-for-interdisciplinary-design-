@@ -19,6 +19,9 @@ This package is prepared and tested locally; it has not been pushed or deployed 
 - `index.html` — introduction, draggable cattle with synthesized moo sounds and mute control, two project links.
 - `album.html` — complete finished cover, optional SoundCloud player, composition, comparisons, typography.
 - `studio.html` — final environment image, description, video with native playback controls, stills, references, revisions.
+- `wish-ladder.html` — the Wish Ladder project page: a short introduction, the game loaded on request in an iframe, how to play, the six scenes, how wishes are read, and how it was made.
+- `wish-ladder-game.html` — the Wish Ladder game itself, one self-contained file (HTML, CSS and JavaScript, no framework or build step). Open it directly for full screen; the project page loads it with `?embed=1`. It uses Google Fonts for its handwriting and Chinese brush faces, and the Web Audio API for sound, which is off until a visitor turns it on.
+- `assets/wish-ladder/` — the goat cut-out, the postcard illustrations, the two cliff-scene plates, and the project page's own `wl.css` and `wl-page.js`.
 - `mirage-bloom.html` — the Mirage Bloom game proposal (self-contained styles and script), with scene mockups and Ducklings screenshots in `assets/mirage-bloom/`. It loads Google Fonts, unlike the other pages.
 - `assets/styles.css`, `assets/site.js`, `assets/favicon.svg` — shared local design and behavior.
 - `assets/album/` — finished and earlier covers plus selected process images.

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wish Ladder (game) — Celia Yang</title>
+<meta name="description" content="Wish Ladder: type a wish, in English or Chinese, to help a stranded mountain goat climb from a meadow to a peak.">
+<meta name="theme-color" content="#143aa2">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Hanken+Grotesk:wght@400;600;700&family=Instrument+Serif:ital@0;1&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one framed paper stage on the portfolio's deep blue, controls and the wish box stacked beneath it. */
+:root{
+  --blue:#143aa2;
+  --blue-deep:#0d2878;
+  --paper:#f7ead8;
+  --ink:#4a2410;
+  --amber:#f2b84b;
+  --sky:#a9cbf1;
+  --serif:'Instrument Serif',Georgia,'Noto Serif SC',serif;
+  --sans:'Hanken Grotesk','Noto Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --hand:'Caveat','Ma Shan Zheng',cursive;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--blue);color:var(--paper);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.skip{position:absolute;left:12px;top:-60px;background:var(--amber);color:var(--ink);padding:8px 14px;border-radius:6px;z-index:50}
+.skip:focus{top:12px}
+.shell{max-width:1180px;margin:0 auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.eyebrow{margin:0 0 2px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+h1{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(30px,5vw,46px);line-height:1}
+h1 em{font-style:italic;color:var(--amber)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{background:transparent;border:1.5px solid rgba(247,234,216,.55);border-radius:999px;padding:6px 14px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.pill:hover{background:rgba(247,234,216,.14)}
+a.pill{text-decoration:none;color:inherit;display:inline-block}
+html.embedded .back,html.embedded .titleblock{display:none}
+html.embedded .top{justify-content:flex-end}
+html.embedded .shell{padding-top:10px}
+.pill[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.seg{display:inline-flex;border:1.5px solid rgba(247,234,216,.55);border-radius:999px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:6px 14px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.hud{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+#pips{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+#pips li{width:26px;height:6px;border-radius:3px;background:rgba(247,234,216,.28)}
+#pips li.done{background:var(--paper)}
+#pips li.on{background:var(--amber)}
+.meter{display:flex;align-items:center;gap:10px;margin-left:auto}
+.bar{width:150px;height:8px;border-radius:4px;background:rgba(247,234,216,.25);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .6s ease}
+.playfield{width:min(100%,calc((100vh - 290px)*1.6));min-width:min(100%,560px);margin:0 auto;display:flex;flex-direction:column;gap:12px}
+@supports (height:100dvh){.playfield{width:min(100%,calc((100dvh - 290px)*1.6))}}
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:end}
+@media (max-width:820px){.bottom{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;width:100%;aspect-ratio:16/10;background:var(--sky);border:5px solid var(--paper);border-radius:6px;overflow:hidden;box-shadow:0 18px 40px rgba(5,20,70,.45)}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.6;background-image:var(--grain)}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wishtxt{font-family:var(--hand);font-weight:700;paint-order:stroke;stroke:#f8e9d9;stroke-width:5px;stroke-linejoin:round}
+.boulder-txt{stroke:#e5b995}
+@media (max-width:700px){.stage{aspect-ratio:4/3}}
+.copy{display:flex;flex-direction:column;gap:6px}
+#hint{margin:0;font-family:var(--serif);font-size:clamp(19px,2.4vw,25px);line-height:1.2;min-height:2.4em}
+#narration{margin:0;min-height:1.6em;font-size:15px;opacity:.92}
+#wishForm{display:flex;flex-direction:column;gap:6px}
+#wishForm label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.row{display:flex;gap:10px}
+#wish{flex:1;min-width:0;background:#fbf1e2;color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:8px 14px;font-family:var(--hand);font-weight:700;font-size:26px;line-height:1.2}
+#wish::placeholder{color:rgba(74,36,16,.5);font-weight:500}
+#wishBtn{background:var(--amber);color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:0 20px;font-weight:700;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+#wishBtn:disabled{opacity:.5;cursor:default}
+.overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;background:rgba(20,58,162,.18)}
+.overlay[hidden]{display:none}
+.sheet{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:clamp(14px,3vw,30px);max-width:560px;box-shadow:6px 8px 0 rgba(74,36,16,.35);animation:rise .6s cubic-bezier(.2,1.2,.3,1) both}
+.sheet h2{margin:0 0 8px;font-family:var(--serif);font-weight:400;font-size:clamp(28px,5vw,46px);line-height:1}
+.sheet h2 em{font-style:italic;color:#b8561b}
+.sheet p{margin:0 0 14px}
+.sheet .eyebrow{color:#b8561b;opacity:1}
+.go{background:var(--blue);color:var(--paper);border:3px solid var(--ink);border-radius:8px;padding:10px 20px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.go.alt{background:transparent;color:var(--ink)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.postcard{display:flex;gap:18px;align-items:stretch;max-width:880px;transform:rotate(-1deg)}
+.postcard figure{margin:0;flex:1.6;min-width:0;background:#fff8ec;border:2px solid var(--ink);padding:8px 8px 10px}
+.postcard img{display:block;width:100%;max-height:min(52vh,420px);object-fit:cover}
+.postcard .side{flex:1;display:flex;flex-direction:column;gap:10px;min-width:150px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.tags li{font-family:var(--hand);font-weight:700;font-size:21px;line-height:1.1;background:#fff8ec;border:2px solid var(--ink);border-radius:999px;padding:3px 12px}
+.tags li.kind{background:#fbe3a1}
+.end{display:flex;gap:20px;max-width:900px}
+.end img{width:min(34%,230px);object-fit:cover;border:2px solid var(--ink);align-self:flex-start}
+.end ol{margin:0 0 14px;padding-left:22px;max-height:30vh;overflow:auto;columns:2;column-gap:28px;font-family:var(--hand);font-weight:700;font-size:21px;line-height:1.2}
+@media (max-width:700px){.end ol{columns:1}.postcard,.end{flex-direction:column;transform:none}.end img{display:none}.postcard img{max-height:200px}}
+@keyframes rise{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{0%{transform:scale(.1);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes sprout{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes spark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-70px)}}
+@keyframes ripple{from{transform:translateX(0)}to{transform:translateX(-48px)}}
+@keyframes windrun{from{transform:translateX(-300px)}to{transform:translateX(1900px)}}
+@keyframes idle{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.014)}}
+@keyframes sway{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
+@keyframes puff{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(520px,-90px) scale(.5);opacity:0}}
+.pop{animation:pop .75s cubic-bezier(.2,1.2,.4,1) both}
+.sprout{animation:sprout .7s cubic-bezier(.2,1.2,.4,1) both;transform-box:fill-box;transform-origin:50% 100%}
+.spark{animation:spark 1s ease-out forwards}
+.drift{animation:drift 26s ease-in-out infinite alternate}
+.ripples{animation:ripple 5s linear infinite}
+.windline{animation:windrun 5s linear infinite}
+.puff{animation:puff 1.6s ease-in forwards}
+#goatSquash image{transform-box:fill-box;transform-origin:50% 100%;animation:idle 3.2s ease-in-out infinite}
+#goatSquash{transform-box:fill-box;transform-origin:50% 100%}
+.sway{animation:sway 4.5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#wish" data-i="skip">Skip to the wish box</a>
+<main class="shell">
+  <header class="top">
+    <div class="titleblock">
+      <p class="eyebrow" data-i="eyebrow">Wish × climb</p>
+      <h1 id="h1">Wish <em>Ladder</em></h1>
+    </div>
+    <div class="tools">
+      <a class="pill back" id="backLink" href="index.html#projects" data-i="back">← Portfolio</a>
+      <div class="seg" role="group" aria-label="Language">
+        <button type="button" id="langEn" aria-pressed="true">EN</button>
+        <button type="button" id="langZh" aria-pressed="false" lang="zh">中文</button>
+      </div>
+      <button type="button" class="pill" id="soundBtn" aria-pressed="false">Sound off</button>
+      <button type="button" class="pill" id="resetBtn">Restart ↺</button>
+    </div>
+  </header>
+
+  <div class="playfield">
+  <section class="hud" aria-label="Progress">
+    <span id="sceneLabel"></span>
+    <ol id="pips" aria-hidden="true"></ol>
+    <div class="meter"><span id="meterLabel"></span><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i id="barFill"></i></div></div>
+  </section>
+
+  <div class="stage" id="stage">
+    <svg id="world" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A hand-inked mountain scene with a white mountain goat">
+      <defs>
+        <pattern id="hB" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(12)"><path d="M3 2v6M10 8v5" stroke="#35649f" stroke-width="1.8" stroke-linecap="round" opacity=".5"/></pattern>
+        <pattern id="hR" width="15" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><path d="M3 2v6M10 8v4" stroke="#7b4a2b" stroke-width="1.8" stroke-linecap="round" opacity=".5"/></pattern>
+        <pattern id="hC" width="22" height="14" patternUnits="userSpaceOnUse"><path d="M2 4h8M12 11h8" stroke="#6f8fc4" stroke-width="1.7" stroke-linecap="round" opacity=".45"/></pattern>
+        <pattern id="hG" width="14" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><path d="M3 2v5M9 8v4" stroke="#6b8a22" stroke-width="1.7" stroke-linecap="round" opacity=".55"/></pattern>
+        <pattern id="hW" width="26" height="14" patternUnits="userSpaceOnUse"><path d="M2 4h12M14 11h10" stroke="#3f74b0" stroke-width="1.8" stroke-linecap="round" opacity=".5"/></pattern>
+        <pattern id="hS" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(60)"><path d="M3 2v6M10 8v5" stroke="#b8791a" stroke-width="1.8" stroke-linecap="round" opacity=".5"/></pattern>
+      </defs>
+      <g id="L-far"></g>
+      <g id="L-near"></g>
+      <g id="L-fog"></g>
+      <g id="L-plat"></g>
+      <g id="L-water"></g>
+      <g id="L-goat"><g id="goat"><g id="goatFlip"><g id="goatSquash"><image id="goatImg" href="assets/wish-ladder/goat.png" width="250" height="227" x="-112" y="-227"/></g></g></g></g>
+      <g id="L-front"></g>
+      <g id="L-fx"></g>
+    </svg>
+
+    <div class="overlay" id="intro" role="dialog" aria-labelledby="introTitle">
+      <div class="sheet">
+        <p class="eyebrow" data-i="introEyebrow"></p>
+        <h2 id="introTitle"></h2>
+        <p id="introBody"></p>
+        <button type="button" class="go" id="startBtn"></button>
+      </div>
+    </div>
+    <div class="overlay" id="cardWrap" role="dialog" aria-labelledby="cardTitle" hidden>
+      <div class="sheet postcard" id="card">
+        <figure><img id="cardImg" alt=""></figure>
+        <div class="side">
+          <p class="eyebrow" id="cardKicker"></p>
+          <h2 id="cardTitle"></h2>
+          <ul class="tags" id="cardTags"></ul>
+          <div class="btns"><button type="button" class="go" id="nextBtn"></button></div>
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="endWrap" role="dialog" aria-labelledby="endTitle" hidden>
+      <div class="sheet end">
+        <img id="endImg" src="assets/wish-ladder/end-closeup.jpg" alt="">
+        <div>
+          <p class="eyebrow" id="endKicker"></p>
+          <h2 id="endTitle"></h2>
+          <p id="endBody"></p>
+          <ol id="endList"></ol>
+          <div class="btns"><button type="button" class="go" id="againBtn"></button><button type="button" class="go alt" id="copyBtn"></button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="copy">
+      <p id="hint"></p>
+      <p id="narration" aria-live="polite"></p>
+    </div>
+    <form id="wishForm" autocomplete="off">
+      <label for="wish" id="wishLabel"></label>
+      <div class="row">
+        <input id="wish" type="text" maxlength="60" enterkeyhint="send" autocapitalize="sentences" spellcheck="false">
+        <button type="submit" id="wishBtn"></button>
+      </div>
+    </form>
+  </div>
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+if(/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embedded');
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const INK = '#5b2c12';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 40) : ms));
+
+/* ---------- paper grain (tiny cached tile, cheap to composite) ---------- */
+(() => {
+  const s = "<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .38  0 0 0 0 .26  1.4 0 0 0 -.55'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>";
+  $('#stage').style.setProperty('--grain', 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")');
+})();
+
+/* ---------- text ---------- */
+const T = {
+  en: {
+    skip:'Skip to the wish box', back:'← Portfolio', eyebrow:'Wish × climb', title:'Wish <em>Ladder</em>',
+    introEyebrow:'A small game',
+    introTitle:'A goat, <em>far from home</em>',
+    introBody:'A mountain goat is stranded high up. You cannot carry it, but you can wish. Type a wish and it becomes something the goat can stand on. Six scenes, one wish at a time.',
+    start:'Begin the climb ↗',
+    sound:['Sound off','Sound on'], restart:'Restart ↺',
+    scene:(n)=>`Scene ${n} / 6`, path:'Path', water:'Calm water',
+    wishLabel:'Your wish', placeholder:'e.g. a bridge of warm light', make:'Make a wish ↗',
+    empty:'Type a few words first.', keep:'Keep climbing ↗', card:(n)=>`Postcard ${n} / 6`,
+    endKicker:'Saved', endTitle:'The goat is <em>saved</em>',
+    endBody:(n)=>`${n} wishes carried it from the meadow to the peak. Here they are:`,
+    again:'Climb again ↺', copy:'Copy my wishes', copied:'Copied',
+    wishPrefix:'Wish', fire:'',
+    plain:['The wish settles into place.','It holds.','A small wish, and it holds.'],
+    matched:['That is exactly what the goat needed.','The mountain seems to listen.'],
+    kind:['A warm one. The cloud glows.','Kind words shine through the cloud.'],
+    long:['A long wish. It reaches far.'],
+    sceneAlt:'Scene',
+  },
+  zh: {
+    skip:'跳到愿望输入框', back:'← 作品集', eyebrow:'愿望 × 攀登', title:'愿望<em>阶梯</em>',
+    introEyebrow:'一个小游戏',
+    introTitle:'一只<em>离家很远</em>的山羊',
+    introBody:'一只山羊被困在高处。你抱不动它，但你可以许愿。写下一个愿望，它就会变成山羊可以踩着的东西。六个场景，一次一个愿望。',
+    start:'开始攀登 ↗',
+    sound:['声音：关','声音：开'], restart:'重新开始 ↺',
+    scene:(n)=>`第 ${n} 幕 / 6`, path:'前路', water:'水面平静',
+    wishLabel:'你的愿望', placeholder:'例如：一座温暖的光之桥', make:'许愿 ↗',
+    empty:'先写几个字吧。', keep:'继续攀登 ↗', card:(n)=>`明信片 ${n} / 6`,
+    endKicker:'得救了', endTitle:'山羊<em>得救了</em>',
+    endBody:(n)=>`${n} 个愿望把它从草地送到了山顶。它们是：`,
+    again:'再爬一次 ↺', copy:'复制我的愿望', copied:'已复制',
+    wishPrefix:'愿望',
+    plain:['愿望落了下来。','它托住了。','小小的愿望，也托住了。'],
+    matched:['这正是山羊需要的。','山好像听见了。'],
+    kind:['很温暖的愿望，云朵亮了起来。','温柔的话从云里透出光。'],
+    long:['很长的愿望，伸得很远。'],
+  }
+};
+const SC_TEXT = [
+  { name:{en:'Meadow',zh:'草地'},
+    hint:{en:'A tall rock step blocks the path home. Type a wish and see what it grows.', zh:'一块高高的岩石挡住了回家的路。写下一个愿望，看看它会长出什么。'},
+    done:{en:'The first wish held.', zh:'第一个愿望，托住了小羊。'} },
+  { name:{en:'Pond',zh:'池塘'},
+    hint:{en:'The pond is rising. Wish for something to stand on, and keep the water down.', zh:'池水正在上涨。许个愿，让脚下有地方可站，也让水退下去。'},
+    done:{en:'Dry hooves.', zh:'蹄子保持干爽。'},
+    retry:{en:'The water pauses and sinks a little. Take a breath, then wish again.', zh:'水停了，退下去一些。深呼吸，再许一个愿。'} },
+  { name:{en:'Rock field',zh:'乱石坡'},
+    hint:{en:'A cold wind keeps blowing the clouds away. Use a few words so the wish holds.', zh:'冷风不停地吹散云朵。多写几个字，愿望才站得稳。'},
+    done:{en:'Steady footing.', zh:'脚下稳稳的。'},
+    gust:{en:'The wind took that one. Add a few more words so it holds.', zh:'风把它吹走了。再多写几个字，它就站稳了。'} },
+  { name:{en:'Cliff gap',zh:'断崖'},
+    hint:{en:'The gap is wider than one cloud. Longer wishes reach further.', zh:'断崖比一朵云宽得多。愿望越长，伸得越远。'},
+    done:{en:'Across the gap.', zh:'越过了断崖。'} },
+  { name:{en:'Cloud plateau',zh:'云上高原'},
+    hint:{en:'Fog hides the way. Kind words clear it fastest.', zh:'浓雾遮住了路。温暖的话最能驱散它。'},
+    done:{en:'The fog lifted.', zh:'雾散了。'} },
+  { name:{en:'Peak',zh:'山顶'},
+    hint:{en:'The last climb. Make a wish for the whole mountain.', zh:'最后一段路。为整座山许个愿吧。'},
+    done:{en:'Saved.', zh:'得救了。'} },
+];
+
+const state = { lang:(navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en', sound:false,
+  scene:-1, busy:false, paused:true, wishes:[], sw:[], over:false };
+const tr = () => T[state.lang];
+const L = o => o[state.lang];
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+/* ---------- wish analysis (English + Chinese) ---------- */
+const FAM = {
+  love:  { en:/\b(love|loved|home|friend|friends|family|warm|warmth|hug|together|kind|kindness|heart|happy|joy|hope|dream|care|mother|mom|thank|thanks|smile)\b/, zh:/爱|家|朋友|家人|温暖|暖|拥抱|一起|善良|心|快乐|开心|希望|梦|愿|谢|笑|妈/ },
+  light: { en:/\b(light|sun|sunrise|sunshine|shine|bright|star|stars|moon|dawn|glow|golden|gold|lantern|lamp)\b/, zh:/光|太阳|阳光|亮|星|月|黎明|晨|金|灯/ },
+  grow:  { en:/\b(grow|grows|growing|bloom|blossom|flower|flowers|seed|seeds|plant|green|spring|garden|tree|trees|vine|stalk|petal|petals|sprout|moss|grass|meadow)\b/, zh:/长|花|种子|植物|绿|春|树|芽|草/ },
+  water: { en:/\b(water|rain|river|sea|lake|ocean|wave|waves|stream|boat|float|floating|dry|drain)\b/, zh:/水|雨|河|海|湖|浪|溪|船|浮|干|退/ },
+  calm:  { en:/\b(calm|peace|peaceful|quiet|still|gentle|soft|breeze|rest|slow|stop|wind)\b/, zh:/平静|安静|安宁|宁静|温柔|柔|轻|休息|慢|停|风/ },
+  strong:{ en:/\b(strong|brave|courage|power|mountain|stone|rock|steady|safe|safely|firm|hold|sturdy|solid)\b/, zh:/勇|强|力量|山|石|稳|安全|平安|坚|牢/ },
+  path:  { en:/\b(bridge|ladder|stairs|stair|step|steps|path|road|wings|wing|fly|jump|lift|up|climb)\b/, zh:/桥|梯|台阶|路|翅膀|飞|跳|升|上|爬/ },
+};
+const KIND = new Set(['love','light']);
+const ORDER = ['love','light','grow','water','calm','strong','path'];
+function analyze(raw){
+  const t = raw.trim(); const low = t.toLowerCase();
+  const latin = (t.match(/[A-Za-z0-9']+/g)||[]).length;
+  const cjk = (t.match(/[㐀-鿿豈-﫿]/g)||[]).length;
+  const tokens = latin + cjk/2;
+  const fams = ORDER.filter(f => FAM[f].en.test(low) || FAM[f].zh.test(t));
+  return { tokens, size: Math.max(1, Math.min(6, Math.round(tokens))), fams, kind: fams.some(f=>KIND.has(f)), lead: fams[0]||null };
+}
+const hash = s => { let h=2166136261; for(const c of s){ h^=c.codePointAt(0); h=Math.imul(h,16777619);} return h>>>0; };
+function rngFrom(seed){ let a=seed|0; return () => { a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+/* ---------- drawing helpers (hand-inked, flat colour, hatch overlays) ---------- */
+const Lr = { far:$('#L-far'), near:$('#L-near'), fog:$('#L-fog'), plat:$('#L-plat'), water:$('#L-water'), front:$('#L-front'), fx:$('#L-fx') };
+const addAll = (layer, s) => { const t=document.createElementNS(NS,'g'); t.innerHTML=s; const els=[...t.childNodes]; els.forEach(e=>layer.appendChild(e)); return els; };
+const add = (layer, s) => addAll(layer, s)[0];
+const P = pts => pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+function smooth(pts, closed){
+  const n=pts.length; let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  const g=i=> closed ? pts[(i+n)%n] : pts[Math.max(0,Math.min(n-1,i))];
+  const m = closed ? n : n-1;
+  for(let i=0;i<m;i++){
+    const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+    d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d+(closed?'Z':'');
+}
+const shape = (d, fill, hatch, o={}) =>
+  `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${o.sw||3}" stroke-linejoin="round" stroke-linecap="round"/>` +
+  (hatch ? `<path d="${d}" fill="url(#${hatch})" opacity="${o.ho||1}"/>` : '');
+const polyD = pts => 'M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'Z';
+
+function mountain(cx, base, w, h, fill, r, o={}){
+  const pts=[[cx-w/2,base]];
+  for(let i=1;i<=4;i++){ const t=i/5; pts.push([cx-w/2+w/2*t, base-h*Math.pow(t,.85)+(r()-.5)*h*.07]); }
+  const top = o.mesa ? [[cx-w*.08, base-h],[cx+w*.08, base-h+4]] : [[cx+(r()-.5)*w*.05, base-h]];
+  pts.push(...top);
+  for(let i=4;i>=1;i--){ const t=i/5; pts.push([cx+w/2-w/2*t, base-h*Math.pow(t,.85)+(r()-.5)*h*.07]); }
+  pts.push([cx+w/2,base]);
+  let s = shape(polyD(pts), fill, o.hatch===false?null:'hB', {ho:o.ho||1});
+  const pk = top[0];
+  for(let i=0;i<3;i++){ const a=(r()-.5)*w*.35; s+=`<path d="M${(pk[0]+a*.15).toFixed(1)},${(pk[1]+10).toFixed(1)}L${(pk[0]+a).toFixed(1)},${(base-h*.25).toFixed(1)}" stroke="${INK}" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`; }
+  return s;
+}
+function range(base, hMin, hMax, n, fill, r, o={}){
+  let s=''; const step=1800/n;
+  for(let i=0;i<n;i++){ const cx=-100+step*(i+.5)+(r()-.5)*step*.4; const h=hMin+(hMax-hMin)*r(); s+=mountain(cx, base, step*(1.5+r()*.6), h, fill, r, o); }
+  return s;
+}
+function cloudD(x,y,w,h,r){
+  const rb=h*.28, n=Math.max(3,Math.round(w/(h*.92))), seg=w/n, yy=y+h*.62;
+  let d=`M${(x+rb).toFixed(1)},${(y+h).toFixed(1)}L${(x+w-rb).toFixed(1)},${(y+h).toFixed(1)}A${(h*.4).toFixed(1)} ${(h*.4).toFixed(1)} 0 0 0 ${(x+w).toFixed(1)},${yy.toFixed(1)}`;
+  for(let i=1;i<=n;i++){
+    const px=x+w-seg*i, py=i===n?yy:y+h*(.5+.14*r());
+    const rr=seg*(.56+.2*r());
+    d+=`A${rr.toFixed(1)} ${rr.toFixed(1)} 0 0 0 ${px.toFixed(1)},${py.toFixed(1)}`;
+  }
+  d+=`A${(h*.4).toFixed(1)} ${(h*.4).toFixed(1)} 0 0 0 ${(x+rb).toFixed(1)},${(y+h).toFixed(1)}Z`;
+  return d;
+}
+function cloud(x,y,w,h,seed,o={}){
+  const r=rngFrom(seed), d=cloudD(x,y,w,h,r), d2=cloudD(x+8,y+8,w-16,h-14,rngFrom(seed));
+  return (o.glow?`<path d="${d}" fill="none" stroke="#f3b63f" stroke-width="14" opacity=".6" stroke-linejoin="round"/>`:'') +
+    `<path d="${d}" fill="${o.fill||'#f8e9d9'}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>` +
+    `<path d="${d}" fill="url(#hC)"/>` +
+    `<path d="${d2}" fill="none" stroke="#5b7fb8" stroke-width="2" stroke-dasharray="7 8" opacity=".55" stroke-linecap="round"/>`;
+}
+function slab(x,y,w,h,r,o={}){
+  const j=()=> (r()-.5)*h*.08;
+  const top=[[x,y+h*.28+j()],[x+w*.12,y+j()],[x+w*.5,y+h*.03+j()],[x+w*.88,y+h*.02+j()],[x+w,y+h*.3+j()],[x+w,y+h],[x,y+h]];
+  let s=shape(polyD(top), o.fill||'#e6bd9a', 'hR');
+  s+=`<path d="M${x},${(y+h*.34).toFixed(1)}L${(x+w).toFixed(1)},${(y+h*.36).toFixed(1)}" stroke="${INK}" stroke-width="2.4" opacity=".6" fill="none"/>`;
+  for(let i=0;i<3;i++){ const cx=x+w*(.15+.7*r()), cy=y+h*(.45+.3*r()); s+=`<path d="M${cx.toFixed(1)},${cy.toFixed(1)}l${(8+r()*14).toFixed(1)},${(10+r()*16).toFixed(1)}l-6,${(8+r()*10).toFixed(1)}" stroke="${INK}" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`; }
+  if(o.grass!==false){ const gx=x+w*.1; s+=shape(smooth([[x+3,y+h*.3],[x+w*.2,y+h*.08],[x+w*.5,y+h*.1],[x+w*.85,y+h*.07],[x+w-3,y+h*.31],[x+w*.8,y+h*.2],[x+w*.5,y+h*.19],[x+w*.2,y+h*.2]],true),'#c4d85c','hG',{sw:2.4}); }
+  return s;
+}
+function blobRock(cx,cy,rx,ry,r,fill){
+  const pts=[]; const n=10;
+  for(let i=0;i<n;i++){ const a=i/n*Math.PI*2; const k=.86+r()*.22; pts.push([cx+Math.cos(a)*rx*k, cy+Math.sin(a)*ry*k]); }
+  return shape(smooth(pts,true), fill||'#e5b995','hR') + `<path d="M${(cx-rx*.35).toFixed(1)},${(cy-ry*.35).toFixed(1)}q${(rx*.2).toFixed(1)},-${(ry*.2).toFixed(1)} ${(rx*.5).toFixed(1)},-${(ry*.05).toFixed(1)}" stroke="${INK}" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round"/>`;
+}
+function tuft(x,y,s=1){
+  const b=(dx,h,lean)=>`<path d="M${x+dx*s-5*s},${y}Q${x+dx*s+lean*s*.4},${y-h*.55*s} ${x+dx*s+lean*s},${y-h*s}Q${x+dx*s+lean*s*.2+3*s},${y-h*.4*s} ${x+dx*s+6*s},${y}Z" fill="#c9db63" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+  return b(-12,46,-14)+b(0,62,4)+b(12,44,16);
+}
+function flower(x,y,color,s=1){
+  let p=''; for(let i=0;i<5;i++){ const a=i/5*Math.PI*2-Math.PI/2; p+=`<circle cx="${(x+Math.cos(a)*9*s).toFixed(1)}" cy="${(y-48*s+Math.sin(a)*9*s).toFixed(1)}" r="${(7*s).toFixed(1)}" fill="${color}" stroke="${INK}" stroke-width="1.8"/>`; }
+  return `<g class="sprout"><path d="M${x},${y}q${3*s},${-24*s} 0,${-46*s}" stroke="#6b8a22" stroke-width="${3.2*s}" fill="none" stroke-linecap="round"/>${p}<circle cx="${x}" cy="${y-48*s}" r="${5*s}" fill="#fff3c2" stroke="${INK}" stroke-width="1.8"/></g>`;
+}
+function smallClouds(r, list){ return list.map(([x,y,w],i)=>`<g class="drift" style="animation-duration:${22+i*5}s">${cloud(x,y,w,w*.4,Math.floor(r()*1e6))}</g>`).join(''); }
+function setSky(c){ $('#stage').style.background=c; add(Lr.far, `<rect x="-200" y="-200" width="2000" height="1400" fill="${c}"/>`); }
+
+/* ---------- goat ---------- */
+const goat = { x:0, y:0, flip:1, s:1 };
+const goatG = $('#goat'), goatFlip = $('#goatFlip'), goatSq = $('#goatSquash');
+function placeGoat(){ goatG.setAttribute('transform', `translate(${goat.x.toFixed(1)} ${goat.y.toFixed(1)}) scale(${goat.s})`); goatFlip.setAttribute('transform', `scale(${goat.flip} 1)`); }
+function hop(to){
+  const from={x:goat.x,y:goat.y}, dist=Math.hypot(to.x-from.x,to.y-from.y);
+  goat.flip = to.x>=from.x ? 1 : -1;
+  const dur = reduce ? 1 : 520+dist*.75, arc = Math.min(210, 50+dist*.3);
+  sound.hop();
+  goatSq.style.transition='transform .12s'; goatSq.style.transform='scale(1.08,.86)';
+  return new Promise(res => {
+    setTimeout(() => {
+      goatSq.style.transform='scale(.95,1.07)';
+      const t0=performance.now();
+      const step = now => {
+        let t=Math.min(1,(now-t0)/dur); const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+        goat.x=from.x+(to.x-from.x)*(reduce?t:(t*.6+e*.4)); goat.y=from.y+(to.y-from.y)*t-arc*4*t*(1-t); placeGoat();
+        if(t<1) requestAnimationFrame(step);
+        else { goatSq.style.transform='scale(1.08,.88)'; setTimeout(()=>{goatSq.style.transform='scale(1,1)';},140); res(); }
+      };
+      requestAnimationFrame(step);
+    }, reduce?0:110);
+  });
+}
+function setGoat(x,y,s=1,flip=1){ goat.x=x; goat.y=y; goat.s=s; goat.flip=flip; placeGoat(); }
+
+/* ---------- sound (WebAudio, no files) ---------- */
+const sound = (() => {
+  let ac=null, master=null, noiseBuf=null, amb=null;
+  const ok = () => { if(!state.sound) return false; if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return false; } master=ac.createGain(); master.gain.value=.55; master.connect(ac.destination); const n=ac.sampleRate*2; noiseBuf=ac.createBuffer(1,n,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1; } if(ac.state==='suspended') ac.resume(); return true; };
+  const tone=(f,t0,dur,type='sine',vol=.18)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.015); g.gain.exponentialRampToValueAtTime(.0001,t0+dur); o.connect(g); g.connect(master); o.start(t0); o.stop(t0+dur+.05); };
+  const PENT=[0,2,4,7,9]; const nf=i=>261.63*Math.pow(2,(PENT[i%5]+12*Math.floor(i/5))/12);
+  const noise=(t0,dur,freq,q,vol)=>{ const s=ac.createBufferSource(); s.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=q; const g=ac.createGain(); g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+dur*.3); g.gain.linearRampToValueAtTime(0,t0+dur); s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0+dur+.05); };
+  return {
+    wish(power){ if(!ok()) return; const t=ac.currentTime; for(let i=0;i<Math.min(6,power+1);i++) tone(nf(i+1),t+i*.07,.7,'sine',.14); },
+    hop(){ if(!ok()) return; const t=ac.currentTime; const o=ac.createOscillator(), g=ac.createGain(); o.frequency.setValueAtTime(180,t); o.frequency.exponentialRampToValueAtTime(60,t+.18); g.gain.setValueAtTime(.3,t); g.gain.exponentialRampToValueAtTime(.001,t+.2); o.connect(g); g.connect(master); o.start(t); o.stop(t+.25); },
+    bleat(){ if(!ok()) return; const t=ac.currentTime; const o=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter(), lfo=ac.createOscillator(), lg=ac.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(300,t); o.frequency.linearRampToValueAtTime(250,t+.6); lfo.frequency.value=26; lg.gain.value=26; lfo.connect(lg); lg.connect(o.frequency); f.type='bandpass'; f.frequency.value=900; f.Q.value=2.5; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.22,t+.06); g.gain.linearRampToValueAtTime(0,t+.65); o.connect(f); f.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t+.7); lfo.stop(t+.7); },
+    gust(){ if(!ok()) return; noise(ac.currentTime,1.3,700,.8,.25); },
+    splash(){ if(!ok()) return; noise(ac.currentTime,.5,1800,.6,.25); },
+    win(){ if(!ok()) return; const t=ac.currentTime; [0,2,4,5,7,9].forEach((s,i)=>tone(nf(s%5+Math.floor(s/5)*5+5),t+i*.1,.9,'triangle',.16)); },
+    ambient(kind){ if(amb){ try{amb.stop();}catch(e){} amb=null; } if(!kind||!ok()) return; const s=ac.createBufferSource(); s.buffer=noiseBuf; s.loop=true; const f=ac.createBiquadFilter(); f.type=kind==='water'?'lowpass':'bandpass'; f.frequency.value=kind==='water'?500:600; f.Q.value=.7; const g=ac.createGain(); g.gain.value=kind==='water'?.05:.07; s.connect(f); f.connect(g); g.connect(master); s.start(); amb=s; },
+    refresh(){ if(!state.sound) this.ambient(null); }
+  };
+})();
+
+/* ---------- effects ---------- */
+function burst(x,y,fam){
+  const n = 12, kinds = { love:'#f39ab5', light:'#f5c542', grow:'#f6a8c6', water:'#8fc4ee', calm:'#ffffff', strong:'#b88358', path:'#f5c542' };
+  const col = kinds[fam]||'#f5c542'; let s='';
+  for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2+Math.random()*.4, d=70+Math.random()*90, dx=Math.cos(a)*d, dy=Math.sin(a)*d-30;
+    const sh = fam==='love' ? `<path d="M0,6C-12,-4 -6,-14 0,-7C6,-14 12,-4 0,6Z" fill="${col}" stroke="${INK}" stroke-width="1.5"/>` :
+                  fam==='water' ? `<path d="M0,-9Q8,2 0,8Q-8,2 0,-9Z" fill="${col}" stroke="${INK}" stroke-width="1.5"/>` :
+                  `<path d="M0,-10L3,-3L10,0L3,3L0,10L-3,3L-10,0L-3,-3Z" fill="${col}" stroke="${INK}" stroke-width="1.5"/>`;
+    s+=`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g class="spark" style="--dx:${dx.toFixed(0)}px;--dy:${dy.toFixed(0)}px;animation-delay:${(i*14)}ms">${sh}</g></g>`;
+  }
+  const els=addAll(Lr.fx,s); setTimeout(()=>els.forEach(e=>e.remove()),1400);
+}
+function fitText(s, maxW, fs){ let w=0,out=''; for(const ch of s){ const cw=/[㐀-鿿豈-﫿]/.test(ch)?fs:fs*.46; if(w+cw>maxW){ out=out.trimEnd()+'…'; break; } w+=cw; out+=ch; } return out; }
+const esc = s => s.replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function floatWord(text, toX, toY){
+  const fs=44; const g=document.createElementNS(NS,'g');
+  g.innerHTML=`<text class="wishtxt" font-size="${fs}" text-anchor="middle" fill="${INK}" style="stroke:#fff8ec">${esc(fitText(text,560,fs))}</text>`;
+  g.style.transition = reduce?'none':'transform .9s cubic-bezier(.3,.7,.3,1), opacity .9s ease-in'; g.style.transform='translate(800px,930px)'; g.style.opacity='1';
+  Lr.fx.appendChild(g);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ g.style.transform=`translate(${toX}px,${toY-60}px)`; g.style.opacity='.0'; }));
+  setTimeout(()=>g.remove(), 1100);
+  return sleep(800);
+}
+function cloudPlatform(cx, ys, w, rec, o={}){
+  const h=w*.46, x=cx-w/2, y=ys-h*.42, fs=Math.max(26,Math.min(40,w/9));
+  const seed=hash(rec.text)+Math.floor(cx);
+  const el = add(Lr.plat, `<g class="pop" style="transform-origin:${cx}px ${ys}px"><g class="sway">${cloud(x,y,w,h,seed,{glow:rec.kind})}<text class="wishtxt" x="${cx}" y="${(y+h*.78).toFixed(1)}" font-size="${fs}" text-anchor="middle" fill="${INK}">${esc(fitText(rec.text,w*.74,fs))}</text></g></g>`);
+  sound.wish(rec.power);
+  return el;
+}
+function boulderPlatform(cx, ys, w, rec){
+  const r=rngFrom(hash(rec.text)), ry=w*.36, cy=ys+ry*.9, fs=Math.max(24,Math.min(34,w/7));
+  const el = add(Lr.plat, `<g class="pop" style="transform-origin:${cx}px ${ys+ry}px">${rec.kind?`<ellipse cx="${cx}" cy="${cy}" rx="${w*.56}" ry="${ry*1.15}" fill="#f3b63f" opacity=".55"/>`:''}${blobRock(cx,cy,w/2,ry,r)}<text class="wishtxt boulder-txt" x="${cx}" y="${(cy+fs*.25).toFixed(1)}" font-size="${fs}" text-anchor="middle" fill="${INK}">${esc(fitText(rec.text,w*.76,fs))}</text></g>`);
+  sound.splash();
+  return el;
+}
+
+/* ---------- scenes ---------- */
+const WISH_NEED = { 0:1, 1:3, 2:2 };
+let cur = null; // current scene runtime data
+const SCENES = [
+  /* 1 Meadow */
+  { likes:['grow','path'], sky:'#a9cbf1', A:{x:540,y:803,s:1}, B:{x:1130,y:529},
+    build(){
+      const r=rngFrom(11); setSky('#a9cbf1');
+      add(Lr.far, `<g data-depth="6">${range(650,150,270,6,'#bcd6f2',r,{ho:.7})}${range(700,110,200,7,'#92b9e6',r)}</g>`);
+      add(Lr.far, smallClouds(r,[[140,120,230],[760,70,260],[1260,170,220]]));
+      add(Lr.near, shape(smooth([[-60,690],[200,640],[480,670],[800,630],[1100,660],[1400,620],[1700,650],[1700,900],[-60,900]],true),'#d6e58f','hG',{sw:2.6}));
+      add(Lr.near, shape(smooth([[900,548],[1050,535],[1250,520],[1450,505],[1640,495]],false)+'L1640,1010L900,1010Z','#c4d85c','hG'));
+      add(Lr.near, shape(smooth([[-40,790],[120,776],[300,792],[500,800],[690,812],[765,832]],false)+'L770,1010L-40,1010Z','#c4d85c','hG'));
+      add(Lr.near, shape(polyD([[736,1010],[748,830],[770,700],[806,606],[862,556],[940,538],[1010,546],[1030,1010]]),'#e2b794','hR'));
+      add(Lr.near, `<path d="M800,640l30,60l-18,40M900,580l-20,70l30,50M960,700l26,70l-16,70" stroke="${INK}" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round"/>`);
+      add(Lr.near, shape(smooth([[742,640],[806,604],[862,552],[940,536],[1010,544],[1030,570],[940,570],[862,590],[806,636]],true),'#c4d85c','hG',{sw:2.4}));
+      let t=''; [[80,800],[240,790],[620,812],[1210,522],[1430,508],[1560,498]].forEach(([x,y],i)=>t+=tuft(x,y,.9+i%3*.2));
+      add(Lr.front, t);
+      cur={k:0};
+    },
+    async onWish(rec){
+      const slot={x:840,y:652}; const w=200+40*rec.power;
+      await floatWord(rec.text,slot.x,slot.y); cloudPlatform(slot.x,slot.y,w,rec); burst(slot.x,slot.y-30,rec.lead);
+      let f=''; [[160,800],[300,796],[460,806],[1040,534],[1220,520],[1360,510],[1500,500]].forEach(([x,y],i)=>{ f+=`<g style="animation-delay:${i*90}ms" class="sprout">${flower(x,y,['#f6a8c6','#f7d046','#fff'][i%3],1.1).replace('class="sprout"','')}</g>`; });
+      add(Lr.front,f); await sleep(500);
+      await hop(slot); await hop(this.B); return {done:true};
+    },
+    progress:()=> cur.k
+  },
+  /* 2 Pond */
+  { likes:['path','water','strong'], sky:'#a9cbf1', A:{x:190,y:699,s:1}, B:{x:1420,y:636},
+    build(){
+      const r=rngFrom(23); setSky('#a9cbf1');
+      add(Lr.far, `<g data-depth="6">${range(880,250,400,6,'#bcd6f2',r,{ho:.7})}${range(900,170,280,7,'#92b9e6',r)}</g>`);
+      add(Lr.far, smallClouds(r,[[230,90,200],[820,150,240],[1280,70,190],[620,300,150]]));
+      add(Lr.near, shape(smooth([[-60,880],[200,832],[460,852],[760,812],[1060,846],[1360,822],[1700,852],[1700,1010],[-60,1010]],true),'#d2e286','hG',{sw:2.6}));
+      let m=''; [[330,830,70,38],[610,826,92,50],[900,816,100,52],[1180,824,80,44],[470,850,48,26],[1480,834,70,38]].forEach(([x,y,rx,ry])=>m+=blobRock(x,y,rx,ry,r));
+      add(Lr.near, m);
+      // water body (moves up as it rises)
+      let wd='M-60,0'; for(let x=-60;x<1700;x+=80) wd+=`q20,-9 40,0q20,9 40,0`; wd+='L1700,1400L-60,1400Z';
+      const wg=add(Lr.water, `<g id="water">${shape(wd,'#8fc0ea','hW',{sw:2.6}).replace('fill="#8fc0ea"','fill="#8fc0ea" fill-opacity=".93"')}<g class="ripples"><path d="M0,30h60M200,56h80M420,36h70M640,70h90M860,42h60M1060,64h80M1280,34h70M1500,60h90M1740,40h60" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55" stroke-dasharray="14 12"/></g></g>`);
+      // banks in front layer
+      const lb=[[-60,640],[120,690],[260,699],[340,744],[360,1010],[-60,1010]], rb=[[1700,600],[1560,628],[1440,636],[1330,684],[1300,1010],[1700,1010]];
+      add(Lr.front, shape(polyD(lb),'#e2b794','hR')+shape(smooth([[-60,640],[120,690],[260,699],[340,744],[330,772],[250,730],[120,720],[-60,676]],true),'#c4d85c','hG',{sw:2.4}));
+      add(Lr.front, shape(polyD(rb),'#e2b794','hR')+shape(smooth([[1700,600],[1560,628],[1440,636],[1330,684],[1320,712],[1420,668],[1560,662],[1700,634]],true),'#c4d85c','hG',{sw:2.4}));
+      add(Lr.front, tuft(70,660,1)+tuft(250,700,.8)+tuft(1500,630,1)+tuft(1600,610,.9));
+      cur={k:0, WY:870, el:wg, retried:0};
+      applyWater(); state.paused=false; sound.ambient('water');
+    },
+    async onWish(rec){
+      const slots=[{x:520,y:716},{x:820,y:700},{x:1100,y:688}]; const s=slots[cur.k]; const w=170+30*rec.power;
+      await floatWord(rec.text,s.x,s.y+60); boulderPlatform(s.x,s.y,w,rec); burst(s.x,s.y,rec.lead||'water');
+      cur.k++; cur.WY=Math.min(880,cur.WY+55); applyWater(); await sleep(450);
+      await hop({x:s.x,y:s.y+2});
+      if(cur.k>=3){ state.paused=true; await hop(this.B); return {done:true}; }
+      return {done:false};
+    },
+    progress:()=> cur.k
+  },
+  /* 3 Rock field */
+  { likes:['calm','strong'], sky:'#a9cbf1', A:{x:210,y:838,s:1}, B:{x:1340,y:522},
+    build(){
+      const r=rngFrom(37); setSky('#a9cbf1');
+      add(Lr.far, `<g data-depth="6">${range(700,170,300,6,'#bcd6f2',r,{ho:.7})}${range(760,120,220,7,'#92b9e6',r)}</g>`);
+      add(Lr.far, shape(smooth([[-60,772],[300,750],[700,776],[1100,748],[1700,772],[1700,1010],[-60,1010]],true),'#7fa9dc','hB',{sw:2.6}));
+      add(Lr.far, smallClouds(r,[[100,110,260],[700,60,300],[1200,150,260],[460,300,170]]));
+      let w=''; for(let i=0;i<8;i++){ const y=160+i*90+r()*30; w+=`<g class="windline" style="animation-duration:${3.2+r()*3}s;animation-delay:-${(r()*5).toFixed(1)}s"><path d="M0,${y}h${120+r()*160}" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6" stroke-dasharray="40 18"/></g>`; }
+      add(Lr.far, w);
+      add(Lr.near, slab(250,900,1000,140,r,{grass:false}) + slab(-40,840,360,200,r)+slab(-60,930,300,120,r,{grass:false}));
+      add(Lr.near, slab(1090,720,300,320,r)+slab(1210,522,320,520,r)+slab(1470,640,200,400,r));
+      add(Lr.near, slab(520,880,260,100,r,{grass:false})+slab(860,860,280,120,r,{grass:false}));
+      add(Lr.front, tuft(120,850,1)+tuft(300,846,.8)+tuft(1260,528,1)+tuft(1450,524,.9)+slab(380,950,300,80,r,{grass:false}));
+      cur={k:0, gusts:0};
+    },
+    async onWish(rec){
+      const slots=[{x:640,y:722},{x:980,y:612}]; const s=slots[cur.k]; const w=200+36*rec.power;
+      await floatWord(rec.text,s.x,s.y); const el=cloudPlatform(s.x,s.y,w,rec);
+      if(rec.power<3){ await sleep(500); sound.gust(); el.classList.remove('pop'); el.style.animation='puff 1.5s ease-in forwards'; setTimeout(()=>el.remove(),1600); await sleep(900); say(L(SC_TEXT[2].gust)); return {done:false,silent:true}; }
+      burst(s.x,s.y-20,rec.lead); cur.k++; await sleep(450);
+      await hop(s); if(cur.k>=2){ await hop(this.B); return {done:true}; } return {done:false};
+    },
+    progress:()=> cur.k/2
+  },
+  /* 4 Cliff gap (real plate) */
+  { likes:['path','grow','strong'], sky:'#a9cbf1', A:{x:190,y:863,s:.8}, B:{x:1505,y:456},
+    build(){
+      setSky('#a9cbf1');
+      add(Lr.near, `<image href="assets/wish-ladder/gap-stalk.jpg" x="0" y="-66.7" width="1600" height="1066.7" preserveAspectRatio="none"/>`);
+      const bl=add(Lr.near, `<image id="bloomImg" href="assets/wish-ladder/gap-bloom.jpg" x="0" y="-66.7" width="1600" height="1066.7" preserveAspectRatio="none" style="opacity:0;transition:opacity 2.6s ease"/>`);
+      cur={k:0, right:262, bloom:bl};
+    },
+    async onWish(rec){
+      const w=170+66*rec.power, left=cur.right-34; let cx=left+w/2; let right=left+w;
+      const f=x=> 822-300*Math.min(1,(x-270)/1070);
+      if(cur.k>=4) { right=Math.max(right,1360); cx=(left+right)/2; }
+      const ys=f(cx), s={x:cx,y:ys};
+      await floatWord(rec.text,s.x,s.y); cloudPlatform(s.x,s.y,right-left,rec); burst(s.x,s.y-20,rec.lead);
+      cur.right=right; cur.k++; await sleep(450); await hop(s);
+      if(cur.right>=1330){ await hop(this.B); cur.bloom.style.opacity=1; sound.win(); await sleep(2600); return {done:true}; }
+      return {done:false};
+    },
+    progress:()=> Math.min(1,(cur.right-262)/(1330-262))
+  },
+  /* 5 Cloud plateau */
+  { likes:['light','love'], sky:'#a9cbf1', A:{x:250,y:834,s:1}, B:{x:1380,y:507},
+    build(){
+      const r=rngFrom(51); setSky('#a9cbf1');
+      add(Lr.far, `<g data-depth="6">${range(640,150,260,6,'#92b9e6',r)}</g>`);
+      let big=''; [[-80,120,560],[380,40,620],[980,90,660],[1260,260,420],[-20,380,420],[560,300,360]].forEach(([x,y,w],i)=>big+=`<g class="drift" style="animation-duration:${30+i*4}s">${cloud(x,y,w,w*.52,Math.floor(r()*1e6))}</g>`);
+      add(Lr.far, big);
+      let low=''; [[-60,640,520],[420,700,520],[900,690,560]].forEach(([x,y,w],i)=>low+=cloud(x,y,w,w*.4,Math.floor(r()*1e6)));
+      add(Lr.near, low);
+      add(Lr.near, slab(60,830,640,200,r,{grass:false})+slab(-60,900,500,140,r,{grass:false})+slab(400,940,900,100,r,{grass:false}));
+      add(Lr.near, slab(1230,507,400,520,r)+slab(1050,780,300,260,r,{grass:false}));
+      add(Lr.front, tuft(1300,513,1)+tuft(1480,510,.9)+slab(700,970,300,60,r,{grass:false}));
+      let fog=''; [[-100,260,640],[300,380,700],[760,300,720],[1180,420,560],[0,520,640],[640,560,700],[1100,600,600]].forEach(([x,y,w],i)=>fog+=`<g class="drift" style="animation-duration:${18+i*3}s">${cloud(x,y,w,w*.5,Math.floor(r()*1e6),{fill:'#fbf0e2'})}</g>`);
+      const fg=add(Lr.fog, `<g id="fog" style="transition:opacity 1.4s ease;opacity:.95">${fog}</g>`);
+      cur={k:0, fog:1, el:fg};
+    },
+    async onWish(rec){
+      const slots=[{x:620,y:738},{x:930,y:652},{x:1170,y:574}]; const s=slots[Math.min(cur.k,2)]; const w=200+36*rec.power;
+      await floatWord(rec.text,s.x,s.y); cloudPlatform(s.x,s.y,w,rec); burst(s.x,s.y-20,rec.lead);
+      const red=Math.max(.34,Math.min(.6,.2+.07*rec.power+(rec.kind?.2:0))); cur.fog=Math.max(0,cur.fog-red); cur.el.style.opacity=(cur.fog*.95).toFixed(2);
+      cur.k++; await sleep(500); await hop(s);
+      if(cur.fog<=.02){ cur.el.style.opacity=0; await sleep(700); await hop(this.B); return {done:true}; } return {done:false};
+    },
+    progress:()=> 1-cur.fog
+  },
+  /* 6 Peak */
+  { likes:['light','love','strong'], sky:'#f6d9c1', A:{x:300,y:862,s:1}, B:{x:1150,y:436},
+    build(){
+      const r=rngFrom(67); setSky('#f6d9c1');
+      const sun=add(Lr.far, `<g id="sun" style="transition:transform 3.2s cubic-bezier(.3,.7,.2,1);transform:translateY(120px)">${shape(`M${330-250},400a250,250 0 1,0 500,0a250,250 0 1,0 -500,0Z`,'#f6bf4c','hS',{sw:3.2})}</g>`);
+      add(Lr.far, `<g data-depth="6">${range(720,160,260,7,'#92b9e6',r)}${range(800,110,200,8,'#6f9fd6',r)}</g>`);
+      add(Lr.far, shape(smooth([[-60,808],[400,790],[900,812],[1400,792],[1700,808],[1700,1010],[-60,1010]],true),'#6f9fd6','hB',{sw:2.6}));
+      let cl=''; [[-40,820,360],[300,880,380],[1260,830,380]].forEach(([x,y,w])=>cl+=cloud(x,y,w,w*.4,Math.floor(r()*1e6)));
+      add(Lr.near, cl);
+      add(Lr.near, shape(polyD([[860,1010],[900,770],[970,610],[1060,486],[1118,432],[1196,444],[1262,524],[1334,650],[1410,810],[1460,1010]]),'#e2b794','hR'));
+      add(Lr.near, `<path d="M1000,640l40,70l-24,60M1120,520l-10,90l36,70M1260,640l-30,80l26,90" stroke="${INK}" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round"/>`);
+      add(Lr.near, slab(100,862,440,170,r,{grass:false})+slab(-60,930,420,120,r,{grass:false}));
+      add(Lr.front, slab(520,960,420,80,r,{grass:false}));
+      cur={k:0, sun, clouds:[]};
+    },
+    async onWish(rec){
+      const s={x:790,y:690}; const w=220+38*rec.power;
+      await floatWord(rec.text,s.x,s.y); cloudPlatform(s.x,s.y,w,rec); burst(s.x,s.y-20,rec.lead); cur.k++;
+      await sleep(400); await hop(s);
+      // all earlier wishes gather around the rising sun
+      cur.sun.style.transform='translateY(-130px)'; sound.win();
+      const all=state.wishes.slice(-12); const R=360, cx=330, cy=300;
+      all.forEach((wr,i)=>{
+        const a=Math.PI*(1.05+ .95*(i/Math.max(1,all.length-1))); const tx=cx+Math.cos(a)*R, ty=cy+Math.sin(a)*R*.8;
+        const cw=110+16*wr.power; const g=document.createElementNS(NS,'g'); g.innerHTML=cloud(-cw/2,-cw*.2,cw,cw*.42,hash(wr.text),{glow:wr.kind});
+        g.style.transition=reduce?'none':'transform 2.8s cubic-bezier(.2,.8,.2,1)'; g.style.transform=`translate(${i%2?1800:-300}px,${1100}px)`; Lr.fx.appendChild(g);
+        setTimeout(()=>{ g.style.transform=`translate(${tx}px,${ty}px)`; }, 80+i*120);
+      });
+      await sleep(3000); await hop(this.B); sound.bleat(); await sleep(900);
+      return {done:true};
+    },
+    progress:()=> cur.k
+  },
+];
+
+/* ---------- water timer (scene 2) ---------- */
+function applyWater(){ if(cur&&cur.el&&state.scene===1) cur.el.style.transform=`translateY(${cur.WY.toFixed(1)}px)`; }
+setInterval(()=>{
+  if(state.scene!==1||state.paused||state.busy||state.over||!cur||cur.WY==null) return;
+  cur.WY-=reduce?.12:.34; applyWater();
+  if(cur.WY<=738){ cur.WY=880; applyWater(); sound.splash(); say(L(SC_TEXT[1].retry)); }
+},100);
+
+/* ---------- ui ---------- */
+const el = { hint:$('#hint'), nar:$('#narration'), wish:$('#wish'), btn:$('#wishBtn'), bar:$('#barFill'), barWrap:$('#bar') };
+let narTimer=null;
+function say(s){ el.nar.textContent=s; clearTimeout(narTimer); }
+function renderPips(){ $('#pips').innerHTML=[0,1,2,3,4,5].map(i=>`<li class="${i<state.scene?'done':i===state.scene?'on':''}"></li>`).join(''); }
+function updateMeter(){
+  if(state.scene<0||!cur) { el.bar.style.width='0%'; return; }
+  const v = state.scene===1 ? cur.k/3 : state.scene===0||state.scene===5 ? Math.min(1,cur.k) : SCENES[state.scene].progress();
+  el.bar.style.width=(Math.max(0,Math.min(1,v))*100).toFixed(0)+'%'; el.barWrap.setAttribute('aria-valuenow',(v*100).toFixed(0));
+}
+function applyLang(){
+  const t=tr(); document.documentElement.lang = state.lang==='zh'?'zh-CN':'en';
+  document.querySelectorAll('[data-i]').forEach(n=>{ const v=t[n.dataset.i]; if(typeof v==='string') n.textContent=v; });
+  $('#h1').innerHTML=t.title; $('#introTitle').innerHTML=t.introTitle; $('#introBody').textContent=t.introBody; $('#startBtn').textContent=t.start;
+  $('#soundBtn').textContent=t.sound[state.sound?1:0]; $('#resetBtn').textContent=t.restart;
+  $('#wishLabel').textContent=t.wishLabel; el.wish.placeholder=t.placeholder; el.btn.textContent=t.make; $('#nextBtn').textContent=t.keep;
+  $('#againBtn').textContent=t.again; $('#copyBtn').textContent=t.copy; $('#endKicker').textContent=t.endKicker; $('#endTitle').innerHTML=t.endTitle;
+  $('#langEn').setAttribute('aria-pressed',state.lang==='en'); $('#langZh').setAttribute('aria-pressed',state.lang==='zh');
+  if(state.scene>=0){ $('#sceneLabel').textContent=t.scene(state.scene+1)+' · '+L(SC_TEXT[state.scene].name); el.hint.textContent=L(SC_TEXT[state.scene].hint); $('#meterLabel').textContent=state.scene===1?t.water:t.path; }
+  else { $('#sceneLabel').textContent=t.scene(1); el.hint.textContent=''; $('#meterLabel').textContent=t.path; }
+  if(!$('#endWrap').hidden){ $('#endBody').textContent=t.endBody(state.wishes.length); }
+  if(!$('#cardWrap').hidden){ renderCard(state.cardScene); }
+}
+function clearLayers(){ Object.values(Lr).forEach(l=>l.innerHTML=''); }
+function startScene(i){
+  state.scene=i; state.sw=[]; state.busy=false; state.paused=true; sound.ambient(null);
+  clearLayers(); const sc=SCENES[i]; sc.build();
+  setGoat(sc.A.x,sc.A.y,sc.A.s,1);
+  if(i===2) sound.ambient('wind');
+  renderPips(); applyLang(); updateMeter(); say('');
+  setTimeout(()=>{ if(!reduce) el.wish.focus({preventScroll:true}); },50);
+  if(i===0) state.paused=true;
+}
+function renderCard(i){
+  const n=i+1; $('#cardImg').src=`assets/wish-ladder/card-${n}-${['meadow','pond','rocks','gap','clouds','sunrise'][i]}.jpg`; $('#cardImg').alt=L(SC_TEXT[i].name);
+  $('#cardKicker').textContent=tr().card(n)+' · '+L(SC_TEXT[i].name); $('#cardTitle').textContent=L(SC_TEXT[i].done);
+  $('#cardTags').innerHTML=state.wishes.filter(w=>w.scene===i).map(w=>`<li class="${w.kind?'kind':''}">${esc(w.text)}</li>`).join('');
+}
+async function finishScene(){
+  const i=state.scene; state.cardScene=i; sound.ambient(null); await sleep(500);
+  if(i===5){ showEnd(); return; }
+  renderCard(i); $('#cardWrap').hidden=false; $('#nextBtn').focus({preventScroll:true});
+}
+function showEnd(){
+  state.over=true; $('#endBody').textContent=tr().endBody(state.wishes.length);
+  $('#endList').innerHTML=state.wishes.map(w=>`<li>${esc(w.text)}</li>`).join('');
+  $('#endWrap').hidden=false; $('#againBtn').focus({preventScroll:true});
+}
+async function submitWish(raw){
+  if(state.busy||state.scene<0||state.over||!$('#intro').hidden) return;
+  const text=raw.trim().slice(0,60); const a=analyze(text);
+  if(!a.tokens){ say(tr().empty); return; }
+  const sc=SCENES[state.scene]; const match=a.fams.some(f=>sc.likes.includes(f));
+  const rec={ text, size:a.size, power:Math.min(8,a.size+(match?1:0)+(a.kind?1:0)), fams:a.fams, kind:a.kind, lead:a.lead, scene:state.scene, match };
+  state.busy=true; el.btn.disabled=true; el.wish.value='';
+  const t=tr();
+  const line = a.kind ? pick(t.kind) : match ? pick(t.matched) : a.size>=5 ? pick(t.long) : pick(t.plain);
+  say(`“${text}” · ${line}`);
+  const out = await sc.onWish(rec);
+  if(!out.silent) state.wishes.push(rec);
+  updateMeter(); state.busy=false; el.btn.disabled=false;
+  if(out.done) await finishScene(); else if(!reduce) el.wish.focus({preventScroll:true});
+}
+
+/* ---------- wiring ---------- */
+let composing=false;
+el.wish.addEventListener('compositionstart',()=>{ composing=true; });
+el.wish.addEventListener('compositionend',()=>{ setTimeout(()=>{ composing=false; },80); });
+$('#wishForm').addEventListener('submit', e=>{ e.preventDefault(); if(composing) return; submitWish(el.wish.value); });
+$('#startBtn').addEventListener('click', ()=>{ $('#intro').hidden=true; sound.bleat(); startScene(0); say(''); });
+$('#nextBtn').addEventListener('click', ()=>{ $('#cardWrap').hidden=true; startScene(state.cardScene+1); });
+$('#againBtn').addEventListener('click', restart);
+$('#resetBtn').addEventListener('click', restart);
+function restart(){ state.wishes=[]; state.over=false; state.scene=-1; state.busy=false; $('#cardWrap').hidden=true; $('#endWrap').hidden=true; $('#intro').hidden=true; sound.ambient(null); startScene(0); }
+$('#langEn').addEventListener('click',()=>{ state.lang='en'; applyLang(); });
+$('#langZh').addEventListener('click',()=>{ state.lang='zh'; applyLang(); });
+$('#soundBtn').addEventListener('click',()=>{ state.sound=!state.sound; $('#soundBtn').setAttribute('aria-pressed',state.sound); $('#soundBtn').textContent=tr().sound[state.sound?1:0]; if(state.sound){ sound.bleat(); if(state.scene===1) sound.ambient('water'); if(state.scene===2) sound.ambient('wind'); } else sound.ambient(null); });
+$('#copyBtn').addEventListener('click', async ()=>{ const txt=state.wishes.map((w,i)=>`${i+1}. ${w.text}`).join('\n'); try{ await navigator.clipboard.writeText(txt); $('#copyBtn').textContent=tr().copied; setTimeout(()=>$('#copyBtn').textContent=tr().copy,1600); }catch(e){} });
+
+// gentle parallax on the far layer only
+if(!reduce){ let raf=0; $('#stage').addEventListener('pointermove', e=>{ if(raf) return; const st=e.currentTarget, cx=e.clientX; raf=requestAnimationFrame(()=>{ raf=0; const b=st.getBoundingClientRect(); const dx=((cx-b.left)/b.width-.5)*-16; Lr.far.querySelectorAll('[data-depth]').forEach(g=>g.style.transform=`translateX(${dx}px)`); }); }); }
+
+/* ---------- boot: show scene 1 behind the intro card ---------- */
+applyLang();
+SCENES[0].build(); state.scene=0; setGoat(SCENES[0].A.x,SCENES[0].A.y,1,1); renderPips(); applyLang();
+})();
+</script>
+</body>
+</html>
