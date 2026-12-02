@@ -1,0 +1,30 @@
+/* Wish Ladder project page. Builds on the shared tokens in assets/styles.css. */
+.wl-opening h1{font-size:clamp(56px,9vw,128px);margin-bottom:36px}
+.wl-hero{margin:0}
+.wl-hero img{width:100%;height:auto}
+.wl-play{padding:50px 5vw 60px}
+.wl-stage{position:relative;aspect-ratio:16/10;background:#a9cbf1 url('gap-stalk.jpg') center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.wl-stage.loaded{aspect-ratio:auto;height:min(920px,94vh);background:var(--blue)}
+.wl-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.wl-load{background:var(--blue);color:var(--paper);border:1px solid var(--blue);padding:16px 26px;font-size:14px;letter-spacing:.02em}
+.wl-load:hover{background:var(--ink);border-color:var(--ink)}
+.wl-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.wl-steps li{border-top:1px solid var(--ink);padding-top:14px;font-size:14px;line-height:1.6;color:var(--muted)}
+.wl-steps b{display:block;font-size:20px;font-weight:400;letter-spacing:-.03em;line-height:1.2;color:var(--ink);margin:8px 0 6px}
+.wl-scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:36px 28px}
+.wl-scenes img{aspect-ratio:3/2;object-fit:cover}
+.wl-scenes figcaption{font-size:13px}
+.wl-scenes figcaption b{color:var(--ink);font-weight:600}
+.wl-rules{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-bottom:40px}
+.wl-rules>div{border-top:1px solid var(--ink);padding-top:14px}
+.wl-rules p{margin-top:8px;font-size:14px;line-height:1.6;color:var(--muted)}
+.wl-table-wrap{overflow-x:auto}
+.wl-table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+.wl-table th,.wl-table td{text-align:left;padding:12px 16px 12px 0;border-top:1px solid var(--line);vertical-align:top}
+.wl-table thead th{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:600;color:var(--muted)}
+.wl-table tbody th{font-weight:600;width:22%}
+.wl-making h3{font-size:26px;margin-bottom:14px}
+.wl-making ul{margin:0;padding-left:1.1em;display:grid;gap:10px;font-size:15px;line-height:1.6;color:var(--muted)}
+.wl-making b{color:var(--ink);font-weight:600}
+@media(max-width:1000px){.wl-steps,.wl-rules{grid-template-columns:1fr 1fr}.wl-scenes{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.wl-opening h1{font-size:clamp(58px,19vw,110px)}.wl-play{padding:36px 6vw 44px}.wl-stage.loaded{height:min(820px,100svh)}.wl-steps,.wl-rules,.wl-scenes{grid-template-columns:1fr}.wl-load{padding:14px 20px}}
